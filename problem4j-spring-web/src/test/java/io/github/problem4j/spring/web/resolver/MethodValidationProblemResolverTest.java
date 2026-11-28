@@ -28,6 +28,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.validation.method.MethodValidationException;
 import org.springframework.validation.method.MethodValidationResult;
 
@@ -70,6 +71,19 @@ class MethodValidationProblemResolverTest {
     resolver.setMethodValidationResultSupport(result -> customViolations);
 
     assertThat(resolve(resolver).getExtensions()).containsEntry(ERRORS_EXTENSION, customViolations);
+  }
+
+  @Test
+  void givenDefaultConstructor_whenResolve_thenReturnsBadRequest() throws Exception {
+    assertThat(resolve(new MethodValidationProblemResolver()).getStatus()).isEqualTo(400);
+  }
+
+  @Test
+  void givenValidationStatus_whenResolve_thenReturnsValidationStatus() throws Exception {
+    MethodValidationProblemResolver resolver = new MethodValidationProblemResolver();
+    resolver.setValidationStatus(HttpStatusCode.valueOf(422));
+
+    assertThat(resolve(resolver).getStatus()).isEqualTo(422);
   }
 
   private Problem resolve(MethodValidationProblemResolver resolver) throws Exception {

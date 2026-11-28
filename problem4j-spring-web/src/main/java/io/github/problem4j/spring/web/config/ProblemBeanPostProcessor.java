@@ -24,6 +24,7 @@ import io.github.problem4j.spring.web.aware.MethodValidationResultSupportAware;
 import io.github.problem4j.spring.web.aware.ProblemFormatAware;
 import io.github.problem4j.spring.web.aware.ProblemUtilityAware;
 import io.github.problem4j.spring.web.aware.TypeNameMapperAware;
+import io.github.problem4j.spring.web.aware.ValidationStatusAware;
 import io.github.problem4j.spring.web.parameter.BindingResultSupport;
 import io.github.problem4j.spring.web.parameter.MethodParameterSupport;
 import io.github.problem4j.spring.web.parameter.MethodValidationResultSupport;
@@ -36,6 +37,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.http.HttpStatusCode;
 
 /**
  * Single {@link BeanPostProcessor} that injects the container's Problem4J collaborators into every
@@ -54,6 +56,7 @@ import org.springframework.beans.factory.config.BeanPostProcessor;
  *       MethodValidationResultSupport} bean
  *   <li>{@link MethodParameterSupportAware} - configured with the {@link MethodParameterSupport}
  *       bean
+ *   <li>{@link ValidationStatusAware} - configured with the HTTP status of validation failures
  * </ul>
  *
  * <p>Every collaborator is taken via a {@link Supplier} (resolved lazily, on first use, e.g. {@code
@@ -91,6 +94,7 @@ public class ProblemBeanPostProcessor implements BeanPostProcessor {
   private final Supplier<@Nullable BindingResultSupport> bindingResultSupport;
   private final Supplier<@Nullable MethodValidationResultSupport> methodValidationResultSupport;
   private final Supplier<@Nullable MethodParameterSupport> methodParameterSupport;
+  private final Supplier<@Nullable HttpStatusCode> validationStatus;
 
   /**
    * Creates a new {@link ProblemBeanPostProcessor} from the suppliers configured in the given
@@ -105,6 +109,7 @@ public class ProblemBeanPostProcessor implements BeanPostProcessor {
     this.bindingResultSupport = builder.bindingResultSupport;
     this.methodValidationResultSupport = builder.methodValidationResultSupport;
     this.methodParameterSupport = builder.methodParameterSupport;
+    this.validationStatus = builder.validationStatus;
   }
 
   /**
@@ -121,12 +126,13 @@ public class ProblemBeanPostProcessor implements BeanPostProcessor {
       return bean;
     }
 
-    List<String> auditLog = new ArrayList<>(5);
+    List<String> auditLog = new ArrayList<>(6);
     maybeAddProblemFormatAware(bean, auditLog);
     maybeAddTypeNameMapper(bean, auditLog);
     maybeAddBindingResultSupport(bean, auditLog);
     maybeAddMethodValidationResultSupport(bean, auditLog);
     maybeAddMethodParameterSupport(bean, auditLog);
+    maybeAddValidationStatus(bean, auditLog);
 
     if (log.isDebugEnabled() && !auditLog.isEmpty()) {
       log.debug(
@@ -188,6 +194,16 @@ public class ProblemBeanPostProcessor implements BeanPostProcessor {
     }
   }
 
+  private void maybeAddValidationStatus(Object bean, List<String> auditLog) {
+    if (bean instanceof ValidationStatusAware aware) {
+      Optional.ofNullable(validationStatus.get())
+          .ifPresent(status -> {
+            auditLog.add("validation status " + status.value());
+            aware.setValidationStatus(status);
+          });
+    }
+  }
+
   private void saveAuditLog(List<String> auditLog, Object bean) {
     auditLog.add(AopUtils.getTargetClass(bean).getSimpleName());
   }
@@ -217,6 +233,7 @@ public class ProblemBeanPostProcessor implements BeanPostProcessor {
     private Supplier<@Nullable MethodValidationResultSupport> methodValidationResultSupport =
         () -> null;
     private Supplier<@Nullable MethodParameterSupport> methodParameterSupport = () -> null;
+    private Supplier<@Nullable HttpStatusCode> validationStatus = () -> null;
 
     private Builder() {}
 
@@ -281,6 +298,18 @@ public class ProblemBeanPostProcessor implements BeanPostProcessor {
     public Builder methodParameterSupport(
         Supplier<@Nullable MethodParameterSupport> methodParameterSupport) {
       this.methodParameterSupport = methodParameterSupport;
+      return this;
+    }
+
+    /**
+     * Sets the supplier of the HTTP status of validation failures.
+     *
+     * @param validationStatus supplier of the HTTP status of validation failures
+     * @return this builder
+     * @since 3.2.0
+     */
+    public Builder validationStatus(Supplier<@Nullable HttpStatusCode> validationStatus) {
+      this.validationStatus = validationStatus;
       return this;
     }
 
