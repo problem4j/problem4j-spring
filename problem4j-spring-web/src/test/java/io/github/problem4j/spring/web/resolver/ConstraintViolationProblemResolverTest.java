@@ -32,6 +32,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 
 class ConstraintViolationProblemResolverTest {
 
@@ -57,6 +58,20 @@ class ConstraintViolationProblemResolverTest {
     assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
     assertThat(problem.getDetail()).isEqualTo("Validation failed");
     assertThat(problem.getExtensions()).containsEntry("errors", List.of());
+  }
+
+  @Test
+  void givenValidationStatus_whenResolve_thenReturnsValidationStatus() {
+    resolver.setValidationStatus(HttpStatusCode.valueOf(422));
+
+    Problem problem =
+        resolver.resolve(
+            ProblemContext.create(),
+            new ConstraintViolationException(Set.of()),
+            new HttpHeaders(),
+            HttpStatus.BAD_REQUEST);
+
+    assertThat(problem.getStatus()).isEqualTo(422);
   }
 
   @Test

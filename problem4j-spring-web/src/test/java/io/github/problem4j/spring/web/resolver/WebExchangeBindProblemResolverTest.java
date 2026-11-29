@@ -28,7 +28,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.support.WebExchangeBindException;
 
 class WebExchangeBindProblemResolverTest {
@@ -69,14 +71,47 @@ class WebExchangeBindProblemResolverTest {
     assertThat(resolve(resolver).getExtensions()).containsEntry(ERRORS_EXTENSION, customViolations);
   }
 
+  @Test
+  void givenDefaultConstructor_whenResolve_thenReturnsBadRequest() throws Exception {
+    assertThat(resolve(new WebExchangeBindProblemResolver()).getStatus()).isEqualTo(400);
+  }
+
+  @Test
+  void givenValidationStatus_whenResolveValidationError_thenReturnsValidationStatus()
+      throws Exception {
+    WebExchangeBindProblemResolver resolver = new WebExchangeBindProblemResolver();
+    resolver.setValidationStatus(HttpStatusCode.valueOf(422));
+
+    BeanPropertyBindingResult result = new BeanPropertyBindingResult(new Object(), "target");
+    result.addError(new FieldError("target", "name", null, false, null, null, "must not be blank"));
+
+    assertThat(resolve(resolver, result).getStatus()).isEqualTo(422);
+  }
+
+  @Test
+  void givenValidationStatus_whenResolveBindingFailure_thenReturnsBadRequest() throws Exception {
+    WebExchangeBindProblemResolver resolver = new WebExchangeBindProblemResolver();
+    resolver.setValidationStatus(HttpStatusCode.valueOf(422));
+
+    BeanPropertyBindingResult result = new BeanPropertyBindingResult(new Object(), "target");
+    result.addError(new FieldError("target", "number", "abc", true, null, null, "type mismatch"));
+
+    assertThat(resolve(resolver, result).getStatus()).isEqualTo(400);
+  }
+
   private Problem resolve(WebExchangeBindProblemResolver resolver) throws Exception {
+    return resolve(resolver, new BeanPropertyBindingResult(new Object(), "target"));
+  }
+
+  private Problem resolve(WebExchangeBindProblemResolver resolver, BeanPropertyBindingResult result)
+      throws Exception {
     return resolver.resolve(
         ProblemContext.create(),
         new WebExchangeBindException(
             new MethodParameter(
                 WebExchangeBindProblemResolverTest.class.getDeclaredMethod("handle", Object.class),
                 0),
-            new BeanPropertyBindingResult(new Object(), "target")),
+            result),
         new HttpHeaders(),
         HttpStatus.BAD_REQUEST);
   }
