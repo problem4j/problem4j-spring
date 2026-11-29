@@ -22,6 +22,7 @@ import io.github.problem4j.core.Problem;
 import io.github.problem4j.core.ProblemContext;
 import io.github.problem4j.spring.web.ProblemFormat;
 import io.github.problem4j.spring.web.aware.BindingResultSupportAware;
+import io.github.problem4j.spring.web.aware.ValidationStatusAware;
 import io.github.problem4j.spring.web.config.ProblemBeanPostProcessor;
 import io.github.problem4j.spring.web.parameter.BindingResultSupport;
 import io.github.problem4j.spring.web.parameter.DefaultBindingResultSupport;
@@ -60,9 +61,11 @@ import org.springframework.validation.BindException;
  * @since 1.2.0
  */
 public class BindProblemResolver extends AbstractProblemResolver
-    implements BindingResultSupportAware {
+    implements BindingResultSupportAware, ValidationStatusAware {
 
   private BindingResultSupport bindingResultSupport;
+
+  private HttpStatusCode validationStatus = ValidationStatusHelper.DEFAULT_STATUS;
 
   /**
    * Whether {@link #setBindingResultSupport(BindingResultSupport)} may replace the {@link
@@ -134,14 +137,28 @@ public class BindProblemResolver extends AbstractProblemResolver
   }
 
   /**
-   * Resolves a {@link BindException} (or subclass) to a {@link Problem} with {@link
-   * HttpStatus#BAD_REQUEST} and an {@code errors} extension listing field/global validation
-   * violations produced by the underlying {@link BindException#getBindingResult()}.
+   * Replaces the HTTP status used for validation failures. Binding failures (e.g. a type mismatch)
+   * are always resolved to {@link HttpStatus#BAD_REQUEST}.
+   *
+   * @param validationStatus the HTTP status code of validation failures
+   * @since 3.2.0
+   */
+  @Override
+  public void setValidationStatus(HttpStatusCode validationStatus) {
+    this.validationStatus = validationStatus;
+  }
+
+  /**
+   * Resolves a {@link BindException} (or subclass) to a {@link Problem} with an {@code errors}
+   * extension listing field/global validation violations produced by the underlying {@link
+   * BindException#getBindingResult()}. The status is the configured validation status ({@link
+   * HttpStatus#BAD_REQUEST} by default), unless any of the errors is a binding failure, which is
+   * always {@link HttpStatus#BAD_REQUEST}.
    *
    * @param context problem context (ignored for binding violations)
    * @param ex the binding / validation exception (must be a {@link BindException})
    * @param headers HTTP response headers (unused here but part of the SPI)
-   * @param status suggested HTTP status from caller (ignored; BAD_REQUEST is enforced)
+   * @param status suggested HTTP status from caller (ignored)
    * @return problem with validation detail and violations
    * @since 3.0.0
    */
@@ -150,7 +167,7 @@ public class BindProblemResolver extends AbstractProblemResolver
       ProblemContext context, Exception ex, HttpHeaders headers, HttpStatusCode status) {
     BindException e = (BindException) ex;
     return Problem.builder()
-        .status(HttpStatus.BAD_REQUEST.value())
+        .status(ValidationStatusHelper.select(validationStatus, e.getBindingResult()).value())
         .detail(formatDetail(VALIDATION_FAILED_DETAIL))
         .extension(
             ViolationSupport.ERRORS_EXTENSION,

@@ -48,6 +48,24 @@ class DefaultBindingResultSupportTest {
   }
 
   @Test
+  void givenUnorderedErrors_whenFetchViolations_thenSortsByFieldThenMessageWithNullsLast() {
+    BindingResult bindingResult = new BeanPropertyBindingResult(new TestObject(), "testObject");
+    bindingResult.addError(new ObjectError("testObject", "object invalid"));
+    bindingResult.addError(new FieldError("testObject", "name", "must not be blank"));
+    bindingResult.addError(new FieldError("testObject", "age", "must be positive"));
+    bindingResult.addError(new FieldError("testObject", "age", "must be adult"));
+
+    List<Violation> violations = support.fetchViolations(bindingResult);
+
+    assertThat(violations)
+        .containsExactly(
+            new Violation("age", "must be adult"),
+            new Violation("age", "must be positive"),
+            new Violation("name", "must not be blank"),
+            new Violation(null, "object invalid"));
+  }
+
+  @Test
   void givenBindingResultForBindingError_shouldResolveViolation() {
     TestObject target = new TestObject();
     BindingResult bindingResult = new BeanPropertyBindingResult(target, "testObject");

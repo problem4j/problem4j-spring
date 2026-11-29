@@ -64,6 +64,35 @@ class DefaultMethodValidationResultSupportTest {
         .isEqualTo(new Violation("second", "size must be between 3 and 10"));
   }
 
+  @Test
+  void givenUnorderedResults_whenFetchViolations_thenSortsByFieldThenMessage()
+      throws NoSuchMethodException {
+    Method method =
+        SampleValidatedMethods.class.getDeclaredMethod("sample", String.class, String.class);
+
+    ParameterValidationResult secondResult = mock(ParameterValidationResult.class);
+    when(secondResult.getMethodParameter()).thenReturn(new MethodParameter(method, 1));
+    when(secondResult.getResolvableErrors())
+        .thenReturn(List.of(new ObjectError("second", "size must be between 3 and 10")));
+
+    ParameterValidationResult firstResult = mock(ParameterValidationResult.class);
+    when(firstResult.getMethodParameter()).thenReturn(new MethodParameter(method, 0));
+    when(firstResult.getResolvableErrors())
+        .thenReturn(
+            List.of(
+                new ObjectError("first", "must not be null"),
+                new ObjectError("first", "must be a number")));
+
+    MethodValidationException ex = mock(MethodValidationException.class);
+    when(ex.getValueResults()).thenReturn(List.of(secondResult, firstResult));
+
+    assertThat(support.fetchViolations(ex))
+        .containsExactly(
+            new Violation("p1", "must be a number"),
+            new Violation("p1", "must not be null"),
+            new Violation("second", "size must be between 3 and 10"));
+  }
+
   static class SampleValidatedMethods {
     void sample(@RequestParam("p1") String first, String second) {}
   }

@@ -34,11 +34,11 @@ import io.github.problem4j.spring.webflux.ProblemContextWebFluxFilter;
 import io.github.problem4j.spring.webflux.ProblemEnhancedWebFluxHandler;
 import io.github.problem4j.spring.webflux.ProblemExceptionWebFluxAdvice;
 import io.github.problem4j.spring.webflux.ProblemInspector;
+import io.github.problem4j.spring.webflux.ProblemOperationsMethodArgumentResolver;
 import io.github.problem4j.spring.webflux.ProblemResponseEntityExceptionHandler;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigureBefore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -69,13 +69,12 @@ import org.springframework.web.server.WebFilter;
  *
  * @since 1.2.0
  */
-@AutoConfiguration
-@EnableConfigurationProperties({ProblemWebFluxProperties.class})
+@AutoConfiguration(before = {ErrorWebFluxAutoConfiguration.class, WebFluxAutoConfiguration.class})
+@EnableConfigurationProperties(ProblemWebFluxProperties.class)
 @ConditionalOnBooleanProperty(name = "problem4j.enabled", matchIfMissing = true)
 @ConditionalOnBooleanProperty(name = "problem4j.webflux.enabled", matchIfMissing = true)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
-@AutoConfigureBefore({ErrorWebFluxAutoConfiguration.class, WebFluxAutoConfiguration.class})
-@Import({ProblemErrorWebFluxConfiguration.class})
+@Import(ProblemErrorWebFluxConfiguration.class)
 public class ProblemWebFluxAutoConfiguration {
 
   /** Creates a new instance of this autoconfiguration. */
@@ -125,6 +124,18 @@ public class ProblemWebFluxAutoConfiguration {
   @Bean
   ProblemContextMethodArgumentResolver problemContextMethodArgumentResolver() {
     return new ProblemContextMethodArgumentResolver();
+  }
+
+  /**
+   * Registers the default {@link ProblemOperationsMethodArgumentResolver}, resolving controller
+   * method arguments of {@code ProblemOperations} type without any annotation. Registered in
+   * WebFlux by Spring Boot, the same way as {@link ProblemContextMethodArgumentResolver}.
+   */
+  @ConditionalOnMissingBean(ProblemOperationsMethodArgumentResolver.class)
+  @Bean
+  ProblemOperationsMethodArgumentResolver problemOperationsMethodArgumentResolver(
+      ObjectProvider<ProblemOperations> problemOperations) {
+    return new ProblemOperationsMethodArgumentResolver(problemOperations);
   }
 
   /**

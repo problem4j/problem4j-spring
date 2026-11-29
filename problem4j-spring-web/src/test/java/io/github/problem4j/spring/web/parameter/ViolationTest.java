@@ -18,6 +18,8 @@ package io.github.problem4j.spring.web.parameter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ViolationTest {
@@ -95,5 +97,57 @@ class ViolationTest {
     Violation violation = new Violation(null, null);
 
     assertThat(violation.toString()).isNotNull();
+  }
+
+  @Test
+  void givenViolations_whenSortWithComparator_thenOrdersByFieldThenErrorWithNullsLast() {
+    List<Violation> violations =
+        new ArrayList<>(
+            List.of(
+                new Violation(null, "global b"),
+                new Violation("b", null),
+                new Violation("b", "z"),
+                new Violation(null, null),
+                new Violation("a", "y"),
+                new Violation("b", "a"),
+                new Violation(null, "global a"),
+                new Violation("a", "x")));
+
+    violations.sort(Violation.DEFAULT_ORDER);
+
+    assertThat(violations)
+        .containsExactly(
+            new Violation("a", "x"),
+            new Violation("a", "y"),
+            new Violation("b", "a"),
+            new Violation("b", "z"),
+            new Violation("b", null),
+            new Violation(null, "global a"),
+            new Violation(null, "global b"),
+            new Violation(null, null));
+  }
+
+  @Test
+  void givenViolations_whenCompare_thenZeroOnlyForEqualAndAntisymmetricForEveryPair() {
+    List<Violation> violations =
+        List.of(
+            new Violation("a", "x"),
+            new Violation("a", "x"),
+            new Violation("a", "y"),
+            new Violation("a", null),
+            new Violation(null, "x"),
+            new Violation(null, null),
+            new Violation(null, null));
+
+    for (Violation first : violations) {
+      for (Violation second : violations) {
+        assertThat(Violation.DEFAULT_ORDER.compare(first, second) == 0)
+            .as("compare == 0 for %s and %s", first, second)
+            .isEqualTo(first.equals(second));
+        assertThat(Integer.signum(Violation.DEFAULT_ORDER.compare(first, second)))
+            .as("antisymmetry for %s and %s", first, second)
+            .isEqualTo(-Integer.signum(Violation.DEFAULT_ORDER.compare(second, first)));
+      }
+    }
   }
 }
