@@ -39,7 +39,6 @@ import io.github.problem4j.spring.webmvc.ProblemResponseEntityExceptionHandler;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigureBefore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -72,12 +71,11 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  *
  * @since 1.2.0
  */
-@AutoConfiguration
-@EnableConfigurationProperties({ProblemWebMvcProperties.class})
+@AutoConfiguration(before = {ErrorMvcAutoConfiguration.class, WebMvcAutoConfiguration.class})
+@EnableConfigurationProperties(ProblemWebMvcProperties.class)
 @ConditionalOnBooleanProperty(name = "problem4j.enabled", matchIfMissing = true)
 @ConditionalOnBooleanProperty(name = "problem4j.webmvc.enabled", matchIfMissing = true)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@AutoConfigureBefore({ErrorMvcAutoConfiguration.class, WebMvcAutoConfiguration.class})
 @Import({ProblemErrorMvcConfiguration.class, ProblemResolverWebMvcConfiguration.class})
 public class ProblemWebMvcAutoConfiguration {
 

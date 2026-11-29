@@ -53,7 +53,7 @@ public class DefaultMethodValidationResultSupport implements MethodValidationRes
    * Builds a {@link Violation}s list from a {@link MethodValidationResult} produced by method /
    * parameter validation (e.g. {@code @Validated} on a controller). Each parameter violation is
    * mapped to a {@link Violation} whose name is the resolved method parameter name and message is
-   * the constraint message.
+   * the constraint message. The result is sorted according to {@link Violation#DEFAULT_ORDER}.
    *
    * @param result aggregated method validation result (must not be {@code null})
    * @return list of violations extracted from the validation result
@@ -69,6 +69,7 @@ public class DefaultMethodValidationResultSupport implements MethodValidationRes
           .getResolvableErrors()
           .forEach(error -> violations.add(new Violation(fieldName, error.getDefaultMessage())));
     }
+    violations.sort(Violation.DEFAULT_ORDER);
     return violations;
   }
 }

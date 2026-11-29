@@ -32,6 +32,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 
 class ConstraintViolationProblemResolverTest {
 
@@ -60,6 +61,20 @@ class ConstraintViolationProblemResolverTest {
   }
 
   @Test
+  void givenValidationStatus_whenResolve_thenReturnsValidationStatus() {
+    resolver.setValidationStatus(HttpStatusCode.valueOf(422));
+
+    Problem problem =
+        resolver.resolve(
+            ProblemContext.create(),
+            new ConstraintViolationException(Set.of()),
+            new HttpHeaders(),
+            HttpStatus.BAD_REQUEST);
+
+    assertThat(problem.getStatus()).isEqualTo(422);
+  }
+
+  @Test
   @SuppressWarnings("unchecked")
   void givenExceptionWithViolation_whenResolve_thenIncludesViolationInErrors() {
     Path.Node node = mock(Path.Node.class);
@@ -79,5 +94,31 @@ class ConstraintViolationProblemResolverTest {
     assertThat(problem.getDetail()).isEqualTo("Validation failed");
     assertThat((List<Violation>) problem.getExtensions().get("errors"))
         .containsExactly(new Violation("email", "must not be blank"));
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void givenUnorderedViolations_whenResolve_thenSortsErrorsByFieldThenMessage() {
+    ConstraintViolationException ex =
+        new ConstraintViolationException(
+            Set.of(violation("zip", "b"), violation("age", "z"), violation("age", "a")));
+
+    Problem problem =
+        resolver.resolve(ProblemContext.create(), ex, new HttpHeaders(), HttpStatus.BAD_REQUEST);
+
+    assertThat((List<Violation>) problem.getExtensions().get("errors"))
+        .containsExactly(
+            new Violation("age", "a"), new Violation("age", "z"), new Violation("zip", "b"));
+  }
+
+  private static ConstraintViolation<?> violation(String property, String message) {
+    Path.Node node = mock(Path.Node.class);
+    when(node.getName()).thenReturn(property);
+    Path path = mock(Path.class);
+    when(path.iterator()).thenAnswer(invocation -> List.of(node).iterator());
+    ConstraintViolation<?> violation = mock(ConstraintViolation.class);
+    when(violation.getPropertyPath()).thenReturn(path);
+    when(violation.getMessage()).thenReturn(message);
+    return violation;
   }
 }

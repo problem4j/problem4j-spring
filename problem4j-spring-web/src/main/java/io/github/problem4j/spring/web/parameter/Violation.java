@@ -23,6 +23,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.Comparator;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
@@ -35,6 +36,18 @@ import org.jspecify.annotations.Nullable;
 public final class Violation implements Serializable {
 
   @Serial private static final long serialVersionUID = 1L;
+
+  /**
+   * Orders violations by field name, then by error message. A {@code null} value is placed last in
+   * both cases.
+   *
+   * @since 3.2.0
+   */
+  public static final Comparator<Violation> DEFAULT_ORDER =
+      Comparator.comparing(
+              Violation::getField, Comparator.nullsLast(Comparator.<String>naturalOrder()))
+          .thenComparing(
+              Violation::getError, Comparator.nullsLast(Comparator.<String>naturalOrder()));
 
   /**
    * The field name associated with the violation.

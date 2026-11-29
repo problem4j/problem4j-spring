@@ -39,7 +39,6 @@ import io.github.problem4j.spring.webflux.ProblemResponseEntityExceptionHandler;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigureBefore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -70,13 +69,12 @@ import org.springframework.web.server.WebFilter;
  *
  * @since 1.2.0
  */
-@AutoConfiguration
-@EnableConfigurationProperties({ProblemWebFluxProperties.class})
+@AutoConfiguration(before = {ErrorWebFluxAutoConfiguration.class, WebFluxAutoConfiguration.class})
+@EnableConfigurationProperties(ProblemWebFluxProperties.class)
 @ConditionalOnBooleanProperty(name = "problem4j.enabled", matchIfMissing = true)
 @ConditionalOnBooleanProperty(name = "problem4j.webflux.enabled", matchIfMissing = true)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
-@AutoConfigureBefore({ErrorWebFluxAutoConfiguration.class, WebFluxAutoConfiguration.class})
-@Import({ProblemErrorWebFluxConfiguration.class})
+@Import(ProblemErrorWebFluxConfiguration.class)
 public class ProblemWebFluxAutoConfiguration {
 
   /** Creates a new instance of this autoconfiguration. */

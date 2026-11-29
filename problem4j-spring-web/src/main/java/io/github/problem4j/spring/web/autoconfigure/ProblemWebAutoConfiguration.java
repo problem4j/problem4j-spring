@@ -60,10 +60,10 @@ import org.springframework.validation.method.MethodValidationResult;
  * @since 3.1.0
  */
 @AutoConfiguration(after = ProblemAutoConfiguration.class)
-@EnableConfigurationProperties({ProblemProperties.class})
+@EnableConfigurationProperties(ProblemProperties.class)
 @ConditionalOnBooleanProperty(name = "problem4j.enabled", matchIfMissing = true)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.ANY)
-@Import({ProblemResolverConfiguration.class})
+@Import(ProblemResolverConfiguration.class)
 public class ProblemWebAutoConfiguration {
 
   /**

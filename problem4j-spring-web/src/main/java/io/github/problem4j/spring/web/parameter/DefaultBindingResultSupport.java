@@ -52,7 +52,8 @@ public class DefaultBindingResultSupport implements BindingResultSupport {
    * Builds a {@link Violation}s list from a Spring {@link BindingResult} (e.g. produced when
    * binding a {@code @ModelAttribute} fails or when {@code @Valid} detects field / global errors).
    * Field errors are translated into {@link Violation}s keyed by field name; global errors use
-   * {@code null} as the field name.
+   * {@code null} as the field name. The result is sorted according to {@link
+   * Violation#DEFAULT_ORDER}.
    *
    * @param result the binding/validation result to convert (must not be {@code null})
    * @return list of violations extracted from the binding result
@@ -63,6 +64,7 @@ public class DefaultBindingResultSupport implements BindingResultSupport {
     List<Violation> errors = new ArrayList<>();
     result.getFieldErrors().forEach(f -> errors.add(resolveFieldError(result, f)));
     result.getGlobalErrors().forEach(g -> errors.add(resolveGlobalError(result, g)));
+    errors.sort(Violation.DEFAULT_ORDER);
     return errors;
   }
 

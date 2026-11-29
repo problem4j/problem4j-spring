@@ -103,6 +103,13 @@ public class ProblemProperties implements ProblemContextSettings, PostProcessorS
   private ErrorRecording observationErrors = ErrorRecording.SERVER;
 
   /**
+   * HTTP status code of validation failures (bean validation of request bodies, model attributes,
+   * method parameters and method calls), for example {@code 422}. Malformed requests, e.g. a value
+   * of a wrong type, always result in {@code 400}. Must be a 4xx status code.
+   */
+  private int validationStatus = 400;
+
+  /**
    * Creates a new instance of {@link ProblemProperties} with default values.
    *
    * @since 3.1.0
@@ -438,6 +445,31 @@ public class ProblemProperties implements ProblemContextSettings, PostProcessorS
    */
   public void setObservationErrors(ErrorRecording observationErrors) {
     this.observationErrors = observationErrors;
+  }
+
+  /**
+   * Returns the HTTP status code of validation failures.
+   *
+   * @return the HTTP status code of validation failures
+   * @since 3.2.0
+   */
+  public int getValidationStatus() {
+    return validationStatus;
+  }
+
+  /**
+   * Sets the HTTP status code of validation failures.
+   *
+   * @param validationStatus the HTTP status code of validation failures, must be a 4xx status code
+   * @throws IllegalArgumentException if the status code is not a 4xx status code
+   * @since 3.2.0
+   */
+  public void setValidationStatus(int validationStatus) {
+    if (validationStatus < 400 || validationStatus > 499) {
+      throw new IllegalArgumentException(
+          "problem4j.validation-status must be a 4xx status code, but was " + validationStatus);
+    }
+    this.validationStatus = validationStatus;
   }
 
   /**
