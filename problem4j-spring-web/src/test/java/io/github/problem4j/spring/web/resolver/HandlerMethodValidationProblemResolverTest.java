@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.validation.method.MethodValidationResult;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
@@ -64,6 +65,46 @@ class HandlerMethodValidationProblemResolverTest {
     assertEquals(Problem.BLANK_TYPE, problem.getType());
     assertEquals(HttpStatus.BAD_REQUEST.getReasonPhrase(), problem.getTitle());
     assertEquals(HttpStatus.BAD_REQUEST.value(), problem.getStatus());
+  }
+
+  @Test
+  void givenValidationStatus_whenResolveBadRequest_thenReturnsValidationStatus() {
+    handlerMethodValidationProblemResolver.setValidationStatus(HttpStatusCode.valueOf(422));
+    HandlerMethodValidationException ex =
+        new HandlerMethodValidationException(mock(MethodValidationResult.class));
+
+    Problem problem =
+        handlerMethodValidationProblemResolver.resolve(
+            ProblemContext.create(), ex, new HttpHeaders(), HttpStatus.BAD_REQUEST);
+
+    assertThat(problem.getStatus()).isEqualTo(422);
+    assertThat(problem.getTitle()).isEqualTo("Unprocessable Content");
+  }
+
+  @Test
+  void givenValidationStatus_whenResolveOtherClientErrorStatus_thenKeepsSuggestedStatus() {
+    handlerMethodValidationProblemResolver.setValidationStatus(HttpStatusCode.valueOf(422));
+    HandlerMethodValidationException ex =
+        new HandlerMethodValidationException(mock(MethodValidationResult.class));
+
+    Problem problem =
+        handlerMethodValidationProblemResolver.resolve(
+            ProblemContext.create(), ex, new HttpHeaders(), HttpStatus.CONFLICT);
+
+    assertThat(problem.getStatus()).isEqualTo(409);
+  }
+
+  @Test
+  void givenValidationStatus_whenResolveServerError_thenKeepsSuggestedStatus() {
+    handlerMethodValidationProblemResolver.setValidationStatus(HttpStatusCode.valueOf(422));
+    HandlerMethodValidationException ex =
+        new HandlerMethodValidationException(mock(MethodValidationResult.class));
+
+    Problem problem =
+        handlerMethodValidationProblemResolver.resolve(
+            ProblemContext.create(), ex, new HttpHeaders(), HttpStatus.INTERNAL_SERVER_ERROR);
+
+    assertThat(problem.getStatus()).isEqualTo(500);
   }
 
   @Test

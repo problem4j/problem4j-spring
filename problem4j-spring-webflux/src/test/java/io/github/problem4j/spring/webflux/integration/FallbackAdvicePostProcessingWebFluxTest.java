@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.problem4j.core.Problem;
 import io.github.problem4j.core.ProblemContext;
-import io.github.problem4j.spring.web.operations.ProblemOperations;
+import io.github.problem4j.spring.web.support.ProblemOperations;
 import io.github.problem4j.spring.webflux.ExceptionWebFluxAdvice;
 import io.github.problem4j.spring.webflux.ProblemInspector;
 import io.github.problem4j.spring.webflux.ProblemResponseEntityExceptionHandler;

@@ -19,7 +19,7 @@ package io.github.problem4j.spring.webmvc.autoconfigure;
 import io.github.problem4j.spring.web.ProblemPostProcessor;
 import io.github.problem4j.spring.web.autoconfigure.ProblemProperties;
 import io.github.problem4j.spring.web.autoconfigure.ProblemProperties.ExceptionHandlingMode;
-import io.github.problem4j.spring.web.operations.ProblemOperations;
+import io.github.problem4j.spring.web.support.ProblemOperations;
 import io.github.problem4j.spring.webmvc.ProblemErrorController;
 import io.github.problem4j.spring.webmvc.ProblemInspector;
 import java.util.List;

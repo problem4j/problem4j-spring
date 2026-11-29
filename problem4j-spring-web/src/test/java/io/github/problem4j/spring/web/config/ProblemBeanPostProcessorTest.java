@@ -25,16 +25,17 @@ import ch.qos.logback.core.read.ListAppender;
 import io.github.problem4j.core.Problem;
 import io.github.problem4j.core.ProblemContext;
 import io.github.problem4j.spring.web.ProblemFormat;
-import io.github.problem4j.spring.web.ProblemFormatAware;
 import io.github.problem4j.spring.web.TypeNameMapper;
-import io.github.problem4j.spring.web.TypeNameMapperAware;
+import io.github.problem4j.spring.web.aware.BindingResultSupportAware;
+import io.github.problem4j.spring.web.aware.MethodParameterSupportAware;
+import io.github.problem4j.spring.web.aware.MethodValidationResultSupportAware;
+import io.github.problem4j.spring.web.aware.ProblemFormatAware;
+import io.github.problem4j.spring.web.aware.TypeNameMapperAware;
+import io.github.problem4j.spring.web.aware.ValidationStatusAware;
 import io.github.problem4j.spring.web.parameter.BindingResultSupport;
-import io.github.problem4j.spring.web.parameter.BindingResultSupportAware;
 import io.github.problem4j.spring.web.parameter.DefaultBindingResultSupport;
 import io.github.problem4j.spring.web.parameter.MethodParameterSupport;
-import io.github.problem4j.spring.web.parameter.MethodParameterSupportAware;
 import io.github.problem4j.spring.web.parameter.MethodValidationResultSupport;
-import io.github.problem4j.spring.web.parameter.MethodValidationResultSupportAware;
 import io.github.problem4j.spring.web.parameter.Violation;
 import io.github.problem4j.spring.web.resolver.TypeMismatchProblemResolver;
 import java.util.List;
@@ -84,6 +85,28 @@ class ProblemBeanPostProcessorTest {
     assertThat(bean.bindingResultSupport).isSameAs(bindingResultSupport);
     assertThat(bean.methodValidationResultSupport).isSameAs(methodValidationResultSupport);
     assertThat(bean.methodParameterSupport).isSameAs(methodParameterSupport);
+  }
+
+  @Test
+  void givenValidationStatusSupplier_whenPostProcess_thenInjectsValidationStatus() {
+    ProblemBeanPostProcessor validationStatusProcessor =
+        ProblemBeanPostProcessor.builder()
+            .validationStatus(() -> HttpStatusCode.valueOf(422))
+            .build();
+    StubValidationStatusAware bean = new StubValidationStatusAware();
+
+    validationStatusProcessor.postProcessBeforeInitialization(bean, "bean");
+
+    assertThat(bean.validationStatus).isEqualTo(HttpStatusCode.valueOf(422));
+  }
+
+  @Test
+  void givenNoValidationStatusSupplier_whenPostProcess_thenValidationStatusNotInjected() {
+    StubValidationStatusAware bean = new StubValidationStatusAware();
+
+    ProblemBeanPostProcessor.builder().build().postProcessBeforeInitialization(bean, "bean");
+
+    assertThat(bean.validationStatus).isNull();
   }
 
   @Test
@@ -374,6 +397,17 @@ class ProblemBeanPostProcessorTest {
     @Override
     public void setTypeNameMapper(TypeNameMapper typeNameMapper) {
       this.typeNameMapper = typeNameMapper;
+    }
+  }
+
+  @NullMarked
+  private static final class StubValidationStatusAware implements ValidationStatusAware {
+
+    private @Nullable HttpStatusCode validationStatus;
+
+    @Override
+    public void setValidationStatus(HttpStatusCode validationStatus) {
+      this.validationStatus = validationStatus;
     }
   }
 

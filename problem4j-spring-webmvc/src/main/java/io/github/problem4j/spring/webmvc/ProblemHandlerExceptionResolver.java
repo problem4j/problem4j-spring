@@ -21,7 +21,7 @@ import static io.github.problem4j.spring.webmvc.WebMvcAdviceSupport.logAdviceExc
 
 import io.github.problem4j.core.Problem;
 import io.github.problem4j.core.ProblemContext;
-import io.github.problem4j.spring.web.operations.ProblemOperations;
+import io.github.problem4j.spring.web.support.ProblemOperations;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;

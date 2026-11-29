@@ -38,6 +38,7 @@ import org.springframework.boot.autoconfigure.condition.SearchStrategy;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Role;
+import org.springframework.http.HttpStatusCode;
 
 /**
  * Spring Boot autoconfiguration for Problem4J integration.
@@ -50,7 +51,7 @@ import org.springframework.context.annotation.Role;
  * @since 1.2.0
  */
 @AutoConfiguration
-@EnableConfigurationProperties({ProblemProperties.class})
+@EnableConfigurationProperties(ProblemProperties.class)
 @ConditionalOnBooleanProperty(name = "problem4j.enabled", matchIfMissing = true)
 public class ProblemAutoConfiguration {
 
@@ -140,23 +141,32 @@ public class ProblemAutoConfiguration {
    * @param methodValidationResultSupport provider for the container's {@link
    *     MethodValidationResultSupport} bean
    * @param methodParameterSupport provider for the container's {@link MethodParameterSupport} bean
+   * @param problemProperties provider for the container's {@link ProblemProperties} bean, the
+   *     source of the HTTP status of validation failures
    * @return a new {@link ProblemBeanPostProcessor}
    */
   @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-  @ConditionalOnMissingBean(search = SearchStrategy.CURRENT)
+  @ConditionalOnMissingBean(value = ProblemBeanPostProcessor.class, search = SearchStrategy.CURRENT)
   @Bean
   static ProblemBeanPostProcessor problemBeanPostProcessor(
       ObjectProvider<ProblemFormat> problemFormat,
       ObjectProvider<TypeNameMapper> typeNameMapper,
       ObjectProvider<BindingResultSupport> bindingResultSupport,
       ObjectProvider<MethodValidationResultSupport> methodValidationResultSupport,
-      ObjectProvider<MethodParameterSupport> methodParameterSupport) {
+      ObjectProvider<MethodParameterSupport> methodParameterSupport,
+      ObjectProvider<ProblemProperties> problemProperties) {
     return ProblemBeanPostProcessor.builder()
         .problemFormat(problemFormat::getIfAvailable)
         .typeNameMapper(typeNameMapper::getIfAvailable)
         .bindingResultSupport(bindingResultSupport::getIfAvailable)
         .methodValidationResultSupport(methodValidationResultSupport::getIfAvailable)
         .methodParameterSupport(methodParameterSupport::getIfAvailable)
+        .validationStatus(() -> {
+          ProblemProperties properties = problemProperties.getIfAvailable();
+          return properties != null
+              ? HttpStatusCode.valueOf(properties.getValidationStatus())
+              : null;
+        })
         .build();
   }
 }

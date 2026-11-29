@@ -17,6 +17,7 @@
 package io.github.problem4j.spring.web.autoconfigure;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 
 import io.github.problem4j.spring.web.autoconfigure.ProblemProperties.DetailFormat;
@@ -31,6 +32,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
@@ -92,6 +94,42 @@ class ProblemPropertiesTest {
     assertThat(properties.getDuplicateResolverPolicy()).isEqualTo(DuplicateResolverPolicy.FIRST);
     assertThat(properties.getResolverCaching().isEnabled()).isTrue();
     assertThat(properties.getTracingSource()).isEqualTo(TracingSource.MICROMETER);
+  }
+
+  @Test
+  void givenNoArgConstructor_whenCreated_thenValidationStatusIsBadRequest() {
+    assertThat(new ProblemProperties().getValidationStatus()).isEqualTo(400);
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {400, 422, 499})
+  void givenClientErrorStatus_whenSetValidationStatus_thenValueRoundTrips(int status) {
+    ProblemProperties properties = new ProblemProperties();
+
+    properties.setValidationStatus(status);
+
+    assertThat(properties.getValidationStatus()).isEqualTo(status);
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {200, 399, 500, 0, -1})
+  void givenNonClientErrorStatus_whenSetValidationStatus_thenThrows(int status) {
+    ProblemProperties properties = new ProblemProperties();
+
+    assertThatThrownBy(() -> properties.setValidationStatus(status))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("problem4j.validation-status");
+    assertThat(properties.getValidationStatus()).isEqualTo(400);
+  }
+
+  @Test
+  void givenValidationStatusProperty_whenBound_thenValidationStatusIsSet() {
+    ProblemProperties properties =
+        new Binder(new MapConfigurationPropertySource(Map.of("problem4j.validation-status", "422")))
+            .bind("problem4j", ProblemProperties.class)
+            .get();
+
+    assertThat(properties.getValidationStatus()).isEqualTo(422);
   }
 
   @ParameterizedTest

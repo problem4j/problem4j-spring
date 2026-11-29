@@ -8,6 +8,19 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 
 ### Added
 
+- Add `problem4j.validation-status` property (default `400`) setting the HTTP status of validation failures, if target
+  application uses different standard (e.g. `422`).
+- Add `ProblemOperationsMethodArgumentResolver` (for both WebMVC and WebFlux), resolving controller method arguments of
+  `ProblemOperations` type (or its subtype in use, e.g. `ProblemTemplate`) without any annotation.
+
+### Changed
+
+- Sort `errors` violations by field name, then by error message (`null` values last).
+
+## [3.1.0] - 2026-11-27
+
+### Added
+
 - Make `AbstractProblemResolver` and its subclasses take additional arguments via `BeanPostProcessor` for easier
   overrides. When a resolver is registered as a bean, its collaborators (e.g. `ProblemFormat`) are replaced after
   construction by the container's beans. For backwards compatibility with `3.0.0`, collaborators passed explicitly to
@@ -86,7 +99,6 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
   observation by default (`problem4j.observation-errors=server`), so the `exception` key of
   `http.server.requests` metrics and spans contains the exception class name instead of `none`. Set
   `problem4j.observation-errors=none` to keep the previous behavior.
-- Bump `problem4j-core` to `2.0.1`.
 - `ServerWebInputProblemResolver` no longer delegates type-mismatch handling to the `TypeMismatchProblemResolver` bean.
 - Split `ProblemAutoConfiguration` into several auto-configurations. `ProblemAutoConfiguration` now keeps only generic
   beans (`ProblemMapper`, `ProblemFormat`, `ProblemPostProcessor`, `TypeNameMapper`, `ProblemBeanPostProcessor`) and no
@@ -126,6 +138,12 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 - Deprecate constructors of `ExceptionWebMvcAdvice` / `ExceptionWebFluxAdvice`, `ProblemExceptionWebMvcAdvice` /
   `ProblemExceptionWebFluxAdvice` and `ProblemResponseEntityExceptionHandler` taking `ProblemPostProcessor` (and
   `ProblemMapper`, `ProblemResolverStore`), in favor of the ones taking `ProblemOperations`.
+
+## [3.0.1] - 2026-11-25
+
+### Changed
+
+- Bump `problem4j-core` to `2.0.1`.
 
 ### Fixed
 

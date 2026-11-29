@@ -23,7 +23,7 @@ import io.github.problem4j.spring.web.autoconfigure.TracingSourceConditions.OnMi
 import io.github.problem4j.spring.web.autoconfigure.TracingSourceConditions.OnSimpleSource;
 import io.github.problem4j.spring.web.autoconfigure.TracingSourceConditions.OnUnavailableSource;
 import io.github.problem4j.spring.web.autoconfigure.UnavailableTracingSourceException;
-import io.github.problem4j.spring.web.operations.ProblemOperations;
+import io.github.problem4j.spring.web.support.ProblemOperations;
 import io.github.problem4j.spring.webmvc.ExceptionWebMvcAdvice;
 import io.github.problem4j.spring.webmvc.MicrometerProblemContextFilter;
 import io.github.problem4j.spring.webmvc.ObservationErrorProblemInspector;
@@ -35,6 +35,7 @@ import io.github.problem4j.spring.webmvc.ProblemEnhancedWebMvcHandler;
 import io.github.problem4j.spring.webmvc.ProblemExceptionWebMvcAdvice;
 import io.github.problem4j.spring.webmvc.ProblemHandlerExceptionResolver;
 import io.github.problem4j.spring.webmvc.ProblemInspector;
+import io.github.problem4j.spring.webmvc.ProblemOperationsMethodArgumentResolver;
 import io.github.problem4j.spring.webmvc.ProblemResponseBodyAdvice;
 import io.github.problem4j.spring.webmvc.ProblemResponseEntityExceptionHandler;
 import java.util.List;
@@ -44,7 +45,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.AutoConfigureBefore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -82,12 +82,11 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  *
  * @since 1.2.0
  */
-@AutoConfiguration
-@EnableConfigurationProperties({ProblemWebMvcProperties.class})
+@AutoConfiguration(before = {ErrorMvcAutoConfiguration.class, WebMvcAutoConfiguration.class})
+@EnableConfigurationProperties(ProblemWebMvcProperties.class)
 @ConditionalOnBooleanProperty(name = "problem4j.enabled", matchIfMissing = true)
 @ConditionalOnBooleanProperty(name = "problem4j.webmvc.enabled", matchIfMissing = true)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@AutoConfigureBefore({ErrorMvcAutoConfiguration.class, WebMvcAutoConfiguration.class})
 @Import({ProblemErrorMvcConfiguration.class, ProblemResolverWebMvcConfiguration.class})
 public class ProblemWebMvcAutoConfiguration {
 
@@ -114,6 +113,32 @@ public class ProblemWebMvcAutoConfiguration {
   @Bean
   WebMvcConfigurer problemContextMethodArgumentResolverConfigurer(
       ProblemContextMethodArgumentResolver resolver) {
+    return new WebMvcConfigurer() {
+      @Override
+      public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
+        resolvers.add(resolver);
+      }
+    };
+  }
+
+  /**
+   * Registers the default {@link ProblemOperationsMethodArgumentResolver}, resolving controller
+   * method arguments of {@code ProblemOperations} type without any annotation.
+   */
+  @ConditionalOnMissingBean(ProblemOperationsMethodArgumentResolver.class)
+  @Bean
+  ProblemOperationsMethodArgumentResolver problemOperationsMethodArgumentResolver(
+      ObjectProvider<ProblemOperations> problemOperations) {
+    return new ProblemOperationsMethodArgumentResolver(problemOperations);
+  }
+
+  /**
+   * Adds {@link ProblemOperationsMethodArgumentResolver} to the custom argument resolvers of
+   * WebMVC.
+   */
+  @Bean
+  WebMvcConfigurer problemOperationsMethodArgumentResolverConfigurer(
+      ProblemOperationsMethodArgumentResolver resolver) {
     return new WebMvcConfigurer() {
       @Override
       public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {

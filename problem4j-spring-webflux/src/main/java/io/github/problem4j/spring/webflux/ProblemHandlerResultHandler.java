@@ -21,7 +21,7 @@ import static io.github.problem4j.spring.web.AttributeSupport.PROBLEM_CONTEXT_AT
 
 import io.github.problem4j.core.Problem;
 import io.github.problem4j.core.ProblemContext;
-import io.github.problem4j.spring.web.operations.ProblemOperations;
+import io.github.problem4j.spring.web.support.ProblemOperations;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;

@@ -22,10 +22,11 @@ import static io.github.problem4j.spring.web.parameter.ViolationSupport.VALIDATI
 import io.github.problem4j.core.Problem;
 import io.github.problem4j.core.ProblemContext;
 import io.github.problem4j.spring.web.ProblemFormat;
+import io.github.problem4j.spring.web.aware.MethodValidationResultSupportAware;
+import io.github.problem4j.spring.web.aware.ValidationStatusAware;
 import io.github.problem4j.spring.web.config.ProblemBeanPostProcessor;
 import io.github.problem4j.spring.web.parameter.DefaultMethodValidationResultSupport;
 import io.github.problem4j.spring.web.parameter.MethodValidationResultSupport;
-import io.github.problem4j.spring.web.parameter.MethodValidationResultSupportAware;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -48,9 +49,11 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
  * @since 1.2.0
  */
 public class HandlerMethodValidationProblemResolver extends AbstractProblemResolver
-    implements MethodValidationResultSupportAware {
+    implements MethodValidationResultSupportAware, ValidationStatusAware {
 
   private MethodValidationResultSupport methodValidationResultSupport;
+
+  private HttpStatusCode validationStatus = ValidationStatusHelper.DEFAULT_STATUS;
 
   /**
    * Whether {@link #setMethodValidationResultSupport(MethodValidationResultSupport)} may replace
@@ -124,9 +127,21 @@ public class HandlerMethodValidationProblemResolver extends AbstractProblemResol
   }
 
   /**
+   * Replaces the HTTP status used instead of {@code 400 Bad Request} suggested by the exception.
+   *
+   * @param validationStatus the HTTP status code of validation failures
+   * @since 3.2.0
+   */
+  @Override
+  public void setValidationStatus(HttpStatusCode validationStatus) {
+    this.validationStatus = validationStatus;
+  }
+
+  /**
    * Returns a {@link Problem} for a {@link HandlerMethodValidationException}. If the provided
    * status is 5xx, returns a minimal problem with that status only. Otherwise, includes validation
    * violations collected by {@link MethodValidationResultSupport} and preserves the caller-provided
+   * status, except for {@code 400 Bad Request}, which is replaced with the configured validation
    * status.
    *
    * @param context problem context (unused for method validation aggregation)
@@ -143,8 +158,12 @@ public class HandlerMethodValidationProblemResolver extends AbstractProblemResol
     if (status.is5xxServerError()) {
       return Problem.of(status.value());
     }
+    int resolvedStatus =
+        status.value() == ValidationStatusHelper.DEFAULT_STATUS.value()
+            ? validationStatus.value()
+            : status.value();
     return Problem.builder()
-        .status(status.value())
+        .status(resolvedStatus)
         .detail(formatDetail(VALIDATION_FAILED_DETAIL))
         .extension(ERRORS_EXTENSION, methodValidationResultSupport.fetchViolations(e))
         .build();

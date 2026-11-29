@@ -24,8 +24,8 @@ import static org.mockito.Mockito.when;
 
 import io.github.problem4j.core.Problem;
 import io.github.problem4j.core.ProblemContext;
-import io.github.problem4j.spring.web.operations.ProblemOperations;
-import io.github.problem4j.spring.web.operations.ProblemTemplate;
+import io.github.problem4j.spring.web.support.ProblemOperations;
+import io.github.problem4j.spring.web.support.ProblemTemplate;
 import java.lang.reflect.Method;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
