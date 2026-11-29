@@ -51,7 +51,7 @@ import org.springframework.http.HttpStatusCode;
  * @since 1.2.0
  */
 @AutoConfiguration
-@EnableConfigurationProperties({ProblemProperties.class})
+@EnableConfigurationProperties(ProblemProperties.class)
 @ConditionalOnBooleanProperty(name = "problem4j.enabled", matchIfMissing = true)
 public class ProblemAutoConfiguration {
 

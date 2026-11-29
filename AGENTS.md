@@ -38,6 +38,8 @@ Always validate changes with a full build and test run before considering the ta
 
 - No self-explaining comments - only add comments for non-obvious context.
 - No wildcard imports.
+- Do not wrap a single annotation element in braces (like `@Import(X.class)`), unless the parameter name is plural
+  (like `@SpringBootTest(classes = {X.class})`).
 - Follow existing code patterns and naming conventions.
 - Let `spotlessApply` handle all formatting - never format manually.
 
