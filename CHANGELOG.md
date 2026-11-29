@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 - Add `problem4j.validation-status` property (default `400`) setting the HTTP status of validation failures, if target
   application uses different standard (e.g. `422`).
 
+### Changed
+
+- Sort `errors` violations by field name, then by error message (`null` values last).
+
 ## [3.1.0] - 2026-11-27
 
 ### Added

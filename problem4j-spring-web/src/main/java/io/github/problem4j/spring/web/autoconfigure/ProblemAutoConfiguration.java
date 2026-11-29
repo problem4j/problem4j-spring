@@ -146,7 +146,7 @@ public class ProblemAutoConfiguration {
    * @return a new {@link ProblemBeanPostProcessor}
    */
   @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-  @ConditionalOnMissingBean(search = SearchStrategy.CURRENT)
+  @ConditionalOnMissingBean(value = ProblemBeanPostProcessor.class, search = SearchStrategy.CURRENT)
   @Bean
   static ProblemBeanPostProcessor problemBeanPostProcessor(
       ObjectProvider<ProblemFormat> problemFormat,

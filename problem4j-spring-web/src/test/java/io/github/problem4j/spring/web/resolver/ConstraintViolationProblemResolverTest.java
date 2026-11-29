@@ -95,4 +95,30 @@ class ConstraintViolationProblemResolverTest {
     assertThat((List<Violation>) problem.getExtensions().get("errors"))
         .containsExactly(new Violation("email", "must not be blank"));
   }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void givenUnorderedViolations_whenResolve_thenSortsErrorsByFieldThenMessage() {
+    ConstraintViolationException ex =
+        new ConstraintViolationException(
+            Set.of(violation("zip", "b"), violation("age", "z"), violation("age", "a")));
+
+    Problem problem =
+        resolver.resolve(ProblemContext.create(), ex, new HttpHeaders(), HttpStatus.BAD_REQUEST);
+
+    assertThat((List<Violation>) problem.getExtensions().get("errors"))
+        .containsExactly(
+            new Violation("age", "a"), new Violation("age", "z"), new Violation("zip", "b"));
+  }
+
+  private static ConstraintViolation<?> violation(String property, String message) {
+    Path.Node node = mock(Path.Node.class);
+    when(node.getName()).thenReturn(property);
+    Path path = mock(Path.class);
+    when(path.iterator()).thenAnswer(invocation -> List.of(node).iterator());
+    ConstraintViolation<?> violation = mock(ConstraintViolation.class);
+    when(violation.getPropertyPath()).thenReturn(path);
+    when(violation.getMessage()).thenReturn(message);
+    return violation;
+  }
 }
