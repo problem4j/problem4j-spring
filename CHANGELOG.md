@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 
 - Add `problem4j.validation-status` property (default `400`) setting the HTTP status of validation failures, if target
   application uses different standard (e.g. `422`).
+- Add `ProblemOperationsMethodArgumentResolver` (for both WebMVC and WebFlux), resolving controller method arguments of
+  `ProblemOperations` type (or its subtype in use, e.g. `ProblemTemplate`) without any annotation.
 
 ### Changed
 
