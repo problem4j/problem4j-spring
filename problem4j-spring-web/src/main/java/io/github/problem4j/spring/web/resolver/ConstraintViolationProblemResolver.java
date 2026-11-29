@@ -103,7 +103,7 @@ public class ConstraintViolationProblemResolver extends AbstractProblemResolver 
   private List<Violation> extractViolations(ConstraintViolationException e) {
     return e.getConstraintViolations().stream()
         .map(violation -> new Violation(fetchViolationProperty(violation), violation.getMessage()))
-        .sorted(Violation.COMPARATOR)
+        .sorted(Violation.DEFAULT_ORDER)
         .toList();
   }
 

@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 
 ### Changed
 
-- Sort `errors` violations by field name, then by error message (`null` values last), via new `Violation.COMPARATOR`.
+- Sort `errors` violations by field name, then by error message (`null` values last).
 
 ## [3.1.0] - 2026-11-27
 

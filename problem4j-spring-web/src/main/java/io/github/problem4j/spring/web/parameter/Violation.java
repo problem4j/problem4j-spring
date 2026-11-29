@@ -43,7 +43,7 @@ public final class Violation implements Serializable {
    *
    * @since 3.2.0
    */
-  public static final Comparator<Violation> COMPARATOR =
+  public static final Comparator<Violation> DEFAULT_ORDER =
       Comparator.comparing(
               Violation::getField, Comparator.nullsLast(Comparator.<String>naturalOrder()))
           .thenComparing(

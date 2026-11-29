@@ -113,7 +113,7 @@ class ViolationTest {
                 new Violation(null, "global a"),
                 new Violation("a", "x")));
 
-    violations.sort(Violation.COMPARATOR);
+    violations.sort(Violation.DEFAULT_ORDER);
 
     assertThat(violations)
         .containsExactly(
@@ -125,5 +125,29 @@ class ViolationTest {
             new Violation(null, "global a"),
             new Violation(null, "global b"),
             new Violation(null, null));
+  }
+
+  @Test
+  void givenViolations_whenCompare_thenZeroOnlyForEqualAndAntisymmetricForEveryPair() {
+    List<Violation> violations =
+        List.of(
+            new Violation("a", "x"),
+            new Violation("a", "x"),
+            new Violation("a", "y"),
+            new Violation("a", null),
+            new Violation(null, "x"),
+            new Violation(null, null),
+            new Violation(null, null));
+
+    for (Violation first : violations) {
+      for (Violation second : violations) {
+        assertThat(Violation.DEFAULT_ORDER.compare(first, second) == 0)
+            .as("compare == 0 for %s and %s", first, second)
+            .isEqualTo(first.equals(second));
+        assertThat(Integer.signum(Violation.DEFAULT_ORDER.compare(first, second)))
+            .as("antisymmetry for %s and %s", first, second)
+            .isEqualTo(-Integer.signum(Violation.DEFAULT_ORDER.compare(second, first)));
+      }
+    }
   }
 }
