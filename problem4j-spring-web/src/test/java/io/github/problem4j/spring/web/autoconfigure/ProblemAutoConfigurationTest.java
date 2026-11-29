@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest(classes = TestApp.class)
+@SpringBootTest(classes = {TestApp.class})
 class ProblemAutoConfigurationTest {
 
   @SpringBootTest(classes = {TestApp.class})
