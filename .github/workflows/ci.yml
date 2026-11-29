@@ -21,6 +21,10 @@ on:
   schedule:
     - cron: "0 3 * * 0"  # Weekly on Sundays at 3 AM UTC
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     name: Build (Java ${{ matrix.java }})
