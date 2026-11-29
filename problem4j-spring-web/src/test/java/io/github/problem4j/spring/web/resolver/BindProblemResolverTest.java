@@ -27,8 +27,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindException;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
 
 class BindProblemResolverTest {
 
@@ -66,10 +69,67 @@ class BindProblemResolverTest {
     assertThat(resolve(resolver).getExtensions()).containsEntry(ERRORS_EXTENSION, customViolations);
   }
 
+  @Test
+  void givenDefaultConstructor_whenResolve_thenReturnsBadRequest() throws Exception {
+    assertThat(resolve(new BindProblemResolver()).getStatus()).isEqualTo(400);
+  }
+
+  @Test
+  void givenValidationStatus_whenResolveValidationError_thenReturnsValidationStatus()
+      throws Exception {
+    BindProblemResolver resolver = new BindProblemResolver();
+    resolver.setValidationStatus(HttpStatusCode.valueOf(422));
+
+    BeanPropertyBindingResult result = new BeanPropertyBindingResult(new Object(), "target");
+    result.addError(new FieldError("target", "name", null, false, null, null, "must not be blank"));
+
+    assertThat(resolve(resolver, result).getStatus()).isEqualTo(422);
+  }
+
+  @Test
+  void givenValidationStatus_whenResolveGlobalError_thenReturnsValidationStatus() throws Exception {
+    BindProblemResolver resolver = new BindProblemResolver();
+    resolver.setValidationStatus(HttpStatusCode.valueOf(422));
+
+    BeanPropertyBindingResult result = new BeanPropertyBindingResult(new Object(), "target");
+    result.addError(new ObjectError("target", "always invalid"));
+
+    assertThat(resolve(resolver, result).getStatus()).isEqualTo(422);
+  }
+
+  @Test
+  void givenValidationStatus_whenResolveBindingFailure_thenReturnsBadRequest() throws Exception {
+    BindProblemResolver resolver = new BindProblemResolver();
+    resolver.setValidationStatus(HttpStatusCode.valueOf(422));
+
+    BeanPropertyBindingResult result = new BeanPropertyBindingResult(new Object(), "target");
+    result.addError(new FieldError("target", "number", "abc", true, null, null, "type mismatch"));
+
+    assertThat(resolve(resolver, result).getStatus()).isEqualTo(400);
+  }
+
+  @Test
+  void givenValidationStatus_whenResolveBindingFailureWithValidationError_thenReturnsBadRequest()
+      throws Exception {
+    BindProblemResolver resolver = new BindProblemResolver();
+    resolver.setValidationStatus(HttpStatusCode.valueOf(422));
+
+    BeanPropertyBindingResult result = new BeanPropertyBindingResult(new Object(), "target");
+    result.addError(new FieldError("target", "name", null, false, null, null, "must not be blank"));
+    result.addError(new FieldError("target", "number", "abc", true, null, null, "type mismatch"));
+
+    assertThat(resolve(resolver, result).getStatus()).isEqualTo(400);
+  }
+
   private Problem resolve(BindProblemResolver resolver) throws Exception {
+    return resolve(resolver, new BeanPropertyBindingResult(new Object(), "target"));
+  }
+
+  private Problem resolve(BindProblemResolver resolver, BeanPropertyBindingResult result)
+      throws Exception {
     return resolver.resolve(
         ProblemContext.create(),
-        new BindException(new BeanPropertyBindingResult(new Object(), "target")),
+        new BindException(result),
         new HttpHeaders(),
         HttpStatus.BAD_REQUEST);
   }

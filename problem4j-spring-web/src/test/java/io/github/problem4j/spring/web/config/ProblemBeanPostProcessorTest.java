@@ -31,6 +31,7 @@ import io.github.problem4j.spring.web.aware.MethodParameterSupportAware;
 import io.github.problem4j.spring.web.aware.MethodValidationResultSupportAware;
 import io.github.problem4j.spring.web.aware.ProblemFormatAware;
 import io.github.problem4j.spring.web.aware.TypeNameMapperAware;
+import io.github.problem4j.spring.web.aware.ValidationStatusAware;
 import io.github.problem4j.spring.web.parameter.BindingResultSupport;
 import io.github.problem4j.spring.web.parameter.DefaultBindingResultSupport;
 import io.github.problem4j.spring.web.parameter.MethodParameterSupport;
@@ -84,6 +85,28 @@ class ProblemBeanPostProcessorTest {
     assertThat(bean.bindingResultSupport).isSameAs(bindingResultSupport);
     assertThat(bean.methodValidationResultSupport).isSameAs(methodValidationResultSupport);
     assertThat(bean.methodParameterSupport).isSameAs(methodParameterSupport);
+  }
+
+  @Test
+  void givenValidationStatusSupplier_whenPostProcess_thenInjectsValidationStatus() {
+    ProblemBeanPostProcessor validationStatusProcessor =
+        ProblemBeanPostProcessor.builder()
+            .validationStatus(() -> HttpStatusCode.valueOf(422))
+            .build();
+    StubValidationStatusAware bean = new StubValidationStatusAware();
+
+    validationStatusProcessor.postProcessBeforeInitialization(bean, "bean");
+
+    assertThat(bean.validationStatus).isEqualTo(HttpStatusCode.valueOf(422));
+  }
+
+  @Test
+  void givenNoValidationStatusSupplier_whenPostProcess_thenValidationStatusNotInjected() {
+    StubValidationStatusAware bean = new StubValidationStatusAware();
+
+    ProblemBeanPostProcessor.builder().build().postProcessBeforeInitialization(bean, "bean");
+
+    assertThat(bean.validationStatus).isNull();
   }
 
   @Test
@@ -374,6 +397,17 @@ class ProblemBeanPostProcessorTest {
     @Override
     public void setTypeNameMapper(TypeNameMapper typeNameMapper) {
       this.typeNameMapper = typeNameMapper;
+    }
+  }
+
+  @NullMarked
+  private static final class StubValidationStatusAware implements ValidationStatusAware {
+
+    private @Nullable HttpStatusCode validationStatus;
+
+    @Override
+    public void setValidationStatus(HttpStatusCode validationStatus) {
+      this.validationStatus = validationStatus;
     }
   }
 

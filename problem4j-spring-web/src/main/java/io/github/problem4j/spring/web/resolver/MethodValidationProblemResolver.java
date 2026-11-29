@@ -23,6 +23,7 @@ import io.github.problem4j.core.Problem;
 import io.github.problem4j.core.ProblemContext;
 import io.github.problem4j.spring.web.ProblemFormat;
 import io.github.problem4j.spring.web.aware.MethodValidationResultSupportAware;
+import io.github.problem4j.spring.web.aware.ValidationStatusAware;
 import io.github.problem4j.spring.web.config.ProblemBeanPostProcessor;
 import io.github.problem4j.spring.web.parameter.DefaultMethodValidationResultSupport;
 import io.github.problem4j.spring.web.parameter.MethodValidationResultSupport;
@@ -45,9 +46,9 @@ import org.springframework.validation.method.MethodValidationException;
  * <p>This allows framework components and exception handlers to deal with a consistent,
  * Spring-specific exception type instead of the raw Jakarta exception.
  *
- * <p>Always resolves to a problem with status {@link HttpStatus#BAD_REQUEST} and an {@code errors}
- * extension populated via {@link MethodValidationResultSupport} (one entry per violated parameter /
- * return value).
+ * <p>Always resolves to a problem with the configured validation status ({@link
+ * HttpStatus#BAD_REQUEST} by default) and an {@code errors} extension populated via {@link
+ * MethodValidationResultSupport} (one entry per violated parameter / return value).
  *
  * <p>When used as a Spring bean, in addition to the {@link ProblemFormat} injected via {@link
  * AbstractProblemResolver}, the {@link MethodValidationResultSupport} is assigned after
@@ -59,9 +60,11 @@ import org.springframework.validation.method.MethodValidationException;
  * @since 1.2.0
  */
 public class MethodValidationProblemResolver extends AbstractProblemResolver
-    implements MethodValidationResultSupportAware {
+    implements MethodValidationResultSupportAware, ValidationStatusAware {
 
   private MethodValidationResultSupport methodValidationResultSupport;
+
+  private HttpStatusCode validationStatus = ValidationStatusHelper.DEFAULT_STATUS;
 
   /**
    * Whether {@link #setMethodValidationResultSupport(MethodValidationResultSupport)} may replace
@@ -133,15 +136,27 @@ public class MethodValidationProblemResolver extends AbstractProblemResolver
   }
 
   /**
-   * Returns a {@link Problem} with status {@link HttpStatus#BAD_REQUEST} and an {@code errors}
-   * extension describing each parameter or return value violation. Other parameters ({@code
-   * context}, {@code headers}, {@code status}) are ignored for status selection; 400 is enforced.
+   * Replaces the HTTP status used by this resolver.
+   *
+   * @param validationStatus the HTTP status code of validation failures
+   * @since 3.2.0
+   */
+  @Override
+  public void setValidationStatus(HttpStatusCode validationStatus) {
+    this.validationStatus = validationStatus;
+  }
+
+  /**
+   * Returns a {@link Problem} with the configured validation status ({@link HttpStatus#BAD_REQUEST}
+   * by default) and an {@code errors} extension describing each parameter or return value
+   * violation. Other parameters ({@code context}, {@code headers}, {@code status}) are ignored for
+   * status selection.
    *
    * @param context problem context (unused)
    * @param ex the thrown {@link MethodValidationException}
    * @param headers HTTP headers (unused)
-   * @param status suggested status (ignored; BAD_REQUEST enforced)
-   * @return problem with validation details and BAD_REQUEST status
+   * @param status suggested status (ignored)
+   * @return problem with validation details and the validation status
    * @since 3.0.0
    */
   @Override
@@ -149,7 +164,7 @@ public class MethodValidationProblemResolver extends AbstractProblemResolver
       ProblemContext context, Exception ex, HttpHeaders headers, HttpStatusCode status) {
     MethodValidationException e = (MethodValidationException) ex;
     return Problem.builder()
-        .status(HttpStatus.BAD_REQUEST.value())
+        .status(validationStatus.value())
         .detail(formatDetail(VALIDATION_FAILED_DETAIL))
         .extension(ERRORS_EXTENSION, methodValidationResultSupport.fetchViolations(e))
         .build();

@@ -22,6 +22,7 @@ import static io.github.problem4j.spring.web.parameter.ViolationSupport.VALIDATI
 import io.github.problem4j.core.Problem;
 import io.github.problem4j.core.ProblemContext;
 import io.github.problem4j.spring.web.ProblemFormat;
+import io.github.problem4j.spring.web.aware.ValidationStatusAware;
 import io.github.problem4j.spring.web.config.ProblemBeanPostProcessor;
 import io.github.problem4j.spring.web.parameter.Violation;
 import jakarta.validation.ConstraintViolation;
@@ -44,7 +45,10 @@ import org.springframework.http.HttpStatusCode;
  * @see org.springframework.validation.method.MethodValidationException
  * @since 1.2.0
  */
-public class ConstraintViolationProblemResolver extends AbstractProblemResolver {
+public class ConstraintViolationProblemResolver extends AbstractProblemResolver
+    implements ValidationStatusAware {
+
+  private HttpStatusCode validationStatus = ValidationStatusHelper.DEFAULT_STATUS;
 
   /**
    * Constructs a new {@link ConstraintViolationProblemResolver} with the default problem format.
@@ -70,14 +74,25 @@ public class ConstraintViolationProblemResolver extends AbstractProblemResolver 
   }
 
   /**
-   * Returns a {@link Problem} with {@link HttpStatus#BAD_REQUEST}, a formatted {@code detail}, and
-   * an {@code errors} extension listing each constraint violation (property and message) extracted
-   * from the exception.
+   * Replaces the HTTP status used by this resolver.
+   *
+   * @param validationStatus the HTTP status code of validation failures
+   * @since 3.2.0
+   */
+  @Override
+  public void setValidationStatus(HttpStatusCode validationStatus) {
+    this.validationStatus = validationStatus;
+  }
+
+  /**
+   * Returns a {@link Problem} with the configured validation status ({@link HttpStatus#BAD_REQUEST}
+   * by default), a formatted {@code detail}, and an {@code errors} extension listing each
+   * constraint violation (property and message) extracted from the exception.
    *
    * @param context problem context (ignored)
    * @param ex the thrown {@link ConstraintViolationException}
    * @param headers HTTP headers (unused here)
-   * @param status suggested status (ignored; BAD_REQUEST enforced)
+   * @param status suggested status (ignored)
    * @return problem representing validation failure
    * @since 3.0.0
    */
@@ -88,7 +103,7 @@ public class ConstraintViolationProblemResolver extends AbstractProblemResolver 
     List<Violation> errors = extractViolations(e);
 
     return Problem.builder()
-        .status(HttpStatus.BAD_REQUEST.value())
+        .status(validationStatus.value())
         .detail(formatDetail(VALIDATION_FAILED_DETAIL))
         .extension(ERRORS_EXTENSION, errors)
         .build();
