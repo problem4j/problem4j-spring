@@ -233,7 +233,7 @@ class ProblemContextWebFilterTest {
   }
 
   @Test
-  void givenNoCustomizers_whenFilter_thenContextHasOnlyTraceId() {
+  void givenNoCustomizers_whenFilter_thenContextHasOnlyTraceIdAndBaseUrl() {
     ProblemContextWebFilter filter = new ProblemContextWebFilter(new ProblemContextSettings() {});
     MockServerWebExchange exchange =
         MockServerWebExchange.from(MockServerHttpRequest.get("/test").build());
@@ -241,6 +241,35 @@ class ProblemContextWebFilterTest {
     filter.filter(exchange, ex -> Mono.empty()).block();
 
     ProblemContext context = requireNonNull(exchange.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE));
-    assertThat(context.toMap()).containsOnlyKeys("traceId");
+    assertThat(context.toMap()).containsOnlyKeys("traceId", "baseUrl");
+  }
+
+  @Test
+  void givenRequestToLocalhost_whenFilter_thenBaseUrlIsRequestOrigin() {
+    ProblemContextWebFilter filter = new ProblemContextWebFilter(new ProblemContextSettings() {});
+    MockServerWebExchange exchange =
+        MockServerWebExchange.from(MockServerHttpRequest.get("http://localhost:8080/test").build());
+
+    filter.filter(exchange, ex -> Mono.empty()).block();
+
+    ProblemContext context = requireNonNull(exchange.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE));
+    assertThat(context.get("baseUrl")).isEqualTo("http://localhost:8080");
+  }
+
+  @Test
+  void givenForwardedHeaders_whenFilter_thenBaseUrlHonorsThem() {
+    ProblemContextWebFilter filter = new ProblemContextWebFilter(new ProblemContextSettings() {});
+    MockServerWebExchange exchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.get("http://localhost:8080/test")
+                .header("X-Forwarded-Proto", "https")
+                .header("X-Forwarded-Host", "myserver.org")
+                .header("X-Forwarded-Port", "443")
+                .build());
+
+    filter.filter(exchange, ex -> Mono.empty()).block();
+
+    ProblemContext context = requireNonNull(exchange.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE));
+    assertThat(context.get("baseUrl")).isEqualTo("https://myserver.org");
   }
 }
