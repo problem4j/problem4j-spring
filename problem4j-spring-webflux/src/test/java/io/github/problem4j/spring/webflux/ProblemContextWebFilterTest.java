@@ -272,4 +272,19 @@ class ProblemContextWebFilterTest {
     ProblemContext context = requireNonNull(exchange.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE));
     assertThat(context.get("baseUrl")).isEqualTo("https://myserver.org");
   }
+
+  @Test
+  void givenContextPath_whenFilter_thenBaseUrlIncludesIt() {
+    ProblemContextWebFilter filter = new ProblemContextWebFilter(new ProblemContextSettings() {});
+    MockServerWebExchange exchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.get("http://localhost:8080/app/test")
+                .contextPath("/app")
+                .build());
+
+    filter.filter(exchange, ex -> Mono.empty()).block();
+
+    ProblemContext context = requireNonNull(exchange.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE));
+    assertThat(context.get("baseUrl")).isEqualTo("http://localhost:8080/app");
+  }
 }

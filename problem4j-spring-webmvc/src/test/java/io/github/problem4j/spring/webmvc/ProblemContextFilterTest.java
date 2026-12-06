@@ -207,4 +207,19 @@ class ProblemContextFilterTest {
         requireNonNull((ProblemContext) request.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE));
     assertThat(context.get("baseUrl")).isEqualTo("https://myserver.org");
   }
+
+  @Test
+  void givenContextPath_whenFilter_thenBaseUrlIncludesIt() throws Exception {
+    ProblemContextFilter filter = new ProblemContextFilter(new ProblemContextSettings() {});
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/app/test");
+    request.setServerName("localhost");
+    request.setServerPort(8080);
+    request.setContextPath("/app");
+
+    filter.doFilterInternal(request, new MockHttpServletResponse(), (req, res) -> {});
+
+    ProblemContext context =
+        requireNonNull((ProblemContext) request.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE));
+    assertThat(context.get("baseUrl")).isEqualTo("http://localhost:8080/app");
+  }
 }
