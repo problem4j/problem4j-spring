@@ -18,14 +18,17 @@ package io.github.problem4j.spring.webflux;
 
 import static io.github.problem4j.spring.web.AttributeSupport.PROBLEM_CONTEXT_ATTRIBUTE;
 import static io.github.problem4j.spring.web.AttributeSupport.TRACE_ID_ATTRIBUTE;
+import static io.github.problem4j.spring.web.BaseUrlSnapshot.BASE_URL_KEY;
 
 import io.github.problem4j.core.ProblemContext;
+import io.github.problem4j.spring.web.BaseUrlSnapshot;
 import io.github.problem4j.spring.web.ProblemContextSettings;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.core.Ordered;
+import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
@@ -140,7 +143,26 @@ public class ProblemContextWebFilter implements WebFilter, Ordered {
     return exchange.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE) instanceof ProblemContext attribute
         ? attribute
         : ProblemContext.create()
-            .put("traceId", findTraceId(exchange).orElseGet(() -> initTraceId(exchange)));
+            .put("traceId", findTraceId(exchange).orElseGet(() -> initTraceId(exchange)))
+            .put(BASE_URL_KEY, resolveBaseUrl(exchange));
+  }
+
+  /**
+   * Resolves the URL under which the client reached the application, honoring forwarded headers.
+   * Stored in the context as {@code baseUrl}.
+   *
+   * @param exchange the current server exchange
+   * @return base URL without trailing slash
+   * @since 3.2.0
+   */
+  protected String resolveBaseUrl(ServerWebExchange exchange) {
+    ServerHttpRequest request = exchange.getRequest();
+    return BaseUrlSnapshot.builder()
+        .requestUri(request.getURI())
+        .headers(request.getHeaders())
+        .contextPath(request.getPath().contextPath().value())
+        .build()
+        .resolveBaseUrl();
   }
 
   /**

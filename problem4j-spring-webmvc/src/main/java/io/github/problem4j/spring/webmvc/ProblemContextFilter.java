@@ -18,8 +18,10 @@ package io.github.problem4j.spring.webmvc;
 
 import static io.github.problem4j.spring.web.AttributeSupport.PROBLEM_CONTEXT_ATTRIBUTE;
 import static io.github.problem4j.spring.web.AttributeSupport.TRACE_ID_ATTRIBUTE;
+import static io.github.problem4j.spring.web.BaseUrlSnapshot.BASE_URL_KEY;
 
 import io.github.problem4j.core.ProblemContext;
+import io.github.problem4j.spring.web.BaseUrlSnapshot;
 import io.github.problem4j.spring.web.ProblemContextSettings;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -31,6 +33,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.core.Ordered;
+import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -148,7 +151,26 @@ public class ProblemContextFilter extends OncePerRequestFilter implements Ordere
         : ProblemContext.create()
             .put(
                 "traceId",
-                findTraceId(request, response).orElseGet(() -> initTraceId(request, response)));
+                findTraceId(request, response).orElseGet(() -> initTraceId(request, response)))
+            .put(BASE_URL_KEY, resolveBaseUrl(request));
+  }
+
+  /**
+   * Resolves the URL under which the client reached the application, honoring forwarded headers.
+   * Stored in the context as {@code baseUrl}.
+   *
+   * @param request the current request
+   * @return base URL without trailing slash
+   * @since 3.2.0
+   */
+  protected String resolveBaseUrl(HttpServletRequest request) {
+    ServletServerHttpRequest httpRequest = new ServletServerHttpRequest(request);
+    return BaseUrlSnapshot.builder()
+        .requestUri(httpRequest.getURI())
+        .headers(httpRequest.getHeaders())
+        .contextPath(request.getContextPath())
+        .build()
+        .resolveBaseUrl();
   }
 
   /**

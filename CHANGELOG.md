@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 - Add `ProblemOperationsMethodArgumentResolver` (for both WebMVC and WebFlux), resolving controller method arguments of
   `ProblemOperations` type (or its subtype in use, e.g. `ProblemTemplate`) without any annotation.
 
+- Add `baseUrl` entry to `ProblemContext` (e.g. `{context.baseUrl}` in `type`, `instance` and extension templates) with
+  the URL under which the client reached the application, e.g. `http://localhost:8080` or `https://myserver.org`.
+  `Forwarded`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Port` and `X-Forwarded-Prefix` headers are
+  honored, so it is correct behind reverse proxies and gateways. Context path is included, no trailing slash.
+
 ### Changed
 
 - Sort `errors` violations by field name, then by error message (`null` values last).

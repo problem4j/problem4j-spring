@@ -165,7 +165,7 @@ class ProblemContextFilterTest {
   }
 
   @Test
-  void givenNoCustomizers_whenFilter_thenContextHasOnlyTraceId() throws Exception {
+  void givenNoCustomizers_whenFilter_thenContextHasOnlyTraceIdAndBaseUrl() throws Exception {
     ProblemContextFilter filter = new ProblemContextFilter(new ProblemContextSettings() {});
     MockHttpServletRequest request = new MockHttpServletRequest();
     MockHttpServletResponse response = new MockHttpServletResponse();
@@ -174,6 +174,52 @@ class ProblemContextFilterTest {
 
     ProblemContext context =
         requireNonNull((ProblemContext) request.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE));
-    assertThat(context.toMap()).containsOnlyKeys("traceId");
+    assertThat(context.toMap()).containsOnlyKeys("traceId", "baseUrl");
+  }
+
+  @Test
+  void givenRequestToLocalhost_whenFilter_thenBaseUrlIsRequestOrigin() throws Exception {
+    ProblemContextFilter filter = new ProblemContextFilter(new ProblemContextSettings() {});
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/test");
+    request.setServerName("localhost");
+    request.setServerPort(8080);
+
+    filter.doFilterInternal(request, new MockHttpServletResponse(), (req, res) -> {});
+
+    ProblemContext context =
+        requireNonNull((ProblemContext) request.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE));
+    assertThat(context.get("baseUrl")).isEqualTo("http://localhost:8080");
+  }
+
+  @Test
+  void givenForwardedHeaders_whenFilter_thenBaseUrlHonorsThem() throws Exception {
+    ProblemContextFilter filter = new ProblemContextFilter(new ProblemContextSettings() {});
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/test");
+    request.setServerName("localhost");
+    request.setServerPort(8080);
+    request.addHeader("X-Forwarded-Proto", "https");
+    request.addHeader("X-Forwarded-Host", "myserver.org");
+    request.addHeader("X-Forwarded-Port", "443");
+
+    filter.doFilterInternal(request, new MockHttpServletResponse(), (req, res) -> {});
+
+    ProblemContext context =
+        requireNonNull((ProblemContext) request.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE));
+    assertThat(context.get("baseUrl")).isEqualTo("https://myserver.org");
+  }
+
+  @Test
+  void givenContextPath_whenFilter_thenBaseUrlIncludesIt() throws Exception {
+    ProblemContextFilter filter = new ProblemContextFilter(new ProblemContextSettings() {});
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/app/test");
+    request.setServerName("localhost");
+    request.setServerPort(8080);
+    request.setContextPath("/app");
+
+    filter.doFilterInternal(request, new MockHttpServletResponse(), (req, res) -> {});
+
+    ProblemContext context =
+        requireNonNull((ProblemContext) request.getAttribute(PROBLEM_CONTEXT_ATTRIBUTE));
+    assertThat(context.get("baseUrl")).isEqualTo("http://localhost:8080/app");
   }
 }
